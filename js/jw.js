@@ -115,7 +115,16 @@
       var bks = $$('.bk', shelf);
       function arrive() { fit(); if (reduce) return; bks.forEach(function (b, i) { b.style.setProperty('--i', Math.min(i, 30)); }); shelf.getBoundingClientRect(); shelf.classList.add('is-in'); shelf.classList.remove('is-pre'); setTimeout(function () { shelf.classList.remove('is-in'); }, 1700); }
       if (!reduce) shelf.classList.add('is-pre');
-      if (d.fonts && d.fonts.ready) { var went = false, go = function () { if (!went) { went = true; arrive(); } }; d.fonts.ready.then(go); setTimeout(go, 1200); } else arrive();
+      /* every cover is fetched and decoded before the shelf arrives, so a book never turns to a blank face */
+      var imgs = {}, ready = {}, pre = $('#pre'), nAll = 0, nDone = 0, waits = [];
+      data.forEach(function (b) {
+        if (!b.c) return; var im = new Image(); im.alt = ''; im.draggable = false; im.src = root + 'assets/books/' + b.id + '.jpg'; imgs[b.id] = im; nAll++;
+        var w = (im.decode ? im.decode() : new Promise(function (ok) { im.onload = im.onerror = ok; })).catch(function () {}).then(function () { ready[b.id] = 1; nDone++; if (pre) pre.style.setProperty('--p', (nDone / nAll).toFixed(3)); });
+        im._p = w; waits.push(w);
+      });
+      var went = false, go = function () { if (went) return; went = true; if (pre) { pre.classList.add('is-done'); setTimeout(arrive, 180); } else arrive(); };
+      if (d.fonts && d.fonts.ready) waits.push(d.fonts.ready);
+      if (window.Promise && Promise.all) { Promise.all(waits).then(go, go); setTimeout(go, pre ? 6000 : 1200); } else go();
       var fw = window.innerWidth, ft; window.addEventListener('resize', function () { if (window.innerWidth === fw) return; fw = window.innerWidth; clearTimeout(ft); ft = setTimeout(fit, 200); });
       shelf.scrollLeft = 0;
       function showTip(el) {
@@ -125,37 +134,56 @@
         tip.style.left = x + 'px'; tip.style.top = (el.offsetTop + el.offsetParent.getBoundingClientRect().top - host.top - 34) + 'px'; tip.getBoundingClientRect(); tip.classList.remove('is-new');
       }
       /* hover: the book slides off the shelf and turns to show its cover */
-      var canPeek = !reduce && window.matchMedia && window.matchMedia('(hover:hover) and (min-width:901px)').matches, peek = null, peekEl = null, pt1, pt2, down = false;
-      if (canPeek) { peek = d.createElement('div'); peek.className = 'peek'; peek.hidden = true; peek.setAttribute('aria-hidden', 'true'); peek.innerHTML = '<div class="peek__b"><span class="peek__spine"></span><span class="peek__front"></span></div>'; tip.parentNode.appendChild(peek); shelf.classList.add('has-peek'); }
-      function shiftAfter(el, dx) { var on = false; bks.forEach(function (x) { if (on) x.style.setProperty('--sx', dx + 'px'); else x.style.removeProperty('--sx'); if (x === el) on = true; }); }
+      var canPeek = !reduce, peek = null, peekEl = null, pt1, pt2, down = false, touch = false, pass = false, auto = false, want = null, grps = $$('.grp', shelf);
+      if (canPeek) { peek = d.createElement('div'); peek.className = 'peek'; peek.hidden = true; peek.setAttribute('aria-hidden', 'true'); peek.innerHTML = '<div class="peek__b"><span class="peek__spine"></span><span class="peek__front"></span><span class="peek__tap">Tap to open</span></div>'; tip.parentNode.appendChild(peek); shelf.classList.add('has-peek'); }
+      function unshift() { bks.forEach(function (x) { x.style.removeProperty('--sx'); }); grps.forEach(function (G) { G.style.removeProperty('--gx'); G.style.removeProperty('--ext'); }); }
+      function shiftAfter(el, dx) {
+        var g = el.closest('.grp'), on = false, gon = false;
+        bks.forEach(function (x) { if (on && x.closest('.grp') === g) x.style.setProperty('--sx', dx + 'px'); else x.style.removeProperty('--sx'); if (x === el) on = true; });
+        grps.forEach(function (G) { if (gon) G.style.setProperty('--gx', dx + 'px'); else G.style.removeProperty('--gx'); if (G === g) { gon = true; G.style.setProperty('--ext', dx + 'px'); } else G.style.removeProperty('--ext'); });
+      }
+      function settle(cb) { var last = shelf.scrollLeft, same = 0, n = 0; (function tick() { var x = shelf.scrollLeft; same = x === last ? same + 1 : 0; last = x; if (same > 5 || n++ > 90) cb(); else requestAnimationFrame(tick); })(); }
       function hidePeek(now) {
-        clearTimeout(pt1); clearTimeout(pt2); if (!peek || !peekEl) return; var el = peekEl; peekEl = null; peek.classList.remove('is-on'); bks.forEach(function (x) { x.style.removeProperty('--sx'); });
+        clearTimeout(pt1); clearTimeout(pt2); want = null; if (!peek || !peekEl) return; var el = peekEl; peekEl = null; peek.classList.remove('is-on'); unshift();
         var done = function () { if (el !== peekEl) el.classList.remove('is-peek'); if (!peekEl) peek.hidden = true; };
         if (now) done(); else pt2 = setTimeout(done, 380);
       }
-      function showPeek(el) {
-        if (el === peekEl) return; clearTimeout(pt1);
-        pt1 = setTimeout(function () {
-          var was = parseFloat(el.style.getPropertyValue('--sx')) || 0; hidePeek(true); bks.forEach(function (x) { x.classList.remove('is-peek'); });
-          var b = data[+el.getAttribute('data-b')], r = el.getBoundingClientRect(), host = tip.parentNode.getBoundingClientRect(), ar = b.c ? (b.ar || .667) : .667, hh = el.offsetHeight, w = Math.round(hh * ar), t = el.offsetWidth;
+      function showPeek(el, tap) {
+        if (el === peekEl) return; clearTimeout(pt1); want = el;
+        var b = data[+el.getAttribute('data-b')];
+        var run = function () {
+          if (want !== el) return;
+          var G = el.closest('.grp'), was = (parseFloat(el.style.getPropertyValue('--sx')) || 0) + (parseFloat(G.style.getPropertyValue('--gx')) || 0); hidePeek(true); bks.forEach(function (x) { x.classList.remove('is-peek'); });
+          var r = el.getBoundingClientRect(), host = tip.parentNode.getBoundingClientRect(), ar = b.c ? (b.ar || .667) : .667, hh = el.offsetHeight, w = Math.round(hh * ar), t = el.offsetWidth;
           peek.style.cssText = el.style.cssText + ';--k:' + getComputedStyle(el).getPropertyValue('--k') + ';--pw:' + w + 'px;--ph:' + hh + 'px;--pt:' + t + 'px;left:' + (r.left - was - host.left) + 'px;top:' + (r.bottom - hh - host.top) + 'px';
           peek.style.removeProperty('--sx');
           peek.style.setProperty('--sp', b.c ? b.cs : b.sp); peek.style.setProperty('--ink', b.c ? b.ci : b.ink);
           $('.peek__spine', peek).innerHTML = '<span class="bk__spine" style="--sp:' + b.sp + ';color:' + b.ink + '">' + $('.bk__spine', el).innerHTML + '</span>';
-          $('.peek__front', peek).innerHTML = cover(b);
+          var front = $('.peek__front', peek); front.innerHTML = cover(b);
+          if (b.c && imgs[b.id]) { var old = $('img', front); old.parentNode.replaceChild(imgs[b.id], old); }
+          peek.classList.toggle('is-touch', !!tap);
           peek.hidden = false; peek.getBoundingClientRect(); peekEl = el; el.classList.add('is-peek'); peek.classList.add('is-on'); shiftAfter(el, w - t + 6);
-        }, 60);
+        };
+        var whenReady = function () { if (b.c && !ready[b.id] && imgs[b.id]) imgs[b.id]._p.then(run); else run(); };
+        if (tap) {
+          var r0 = el.getBoundingClientRect(), sr = shelf.getBoundingClientRect(), w0 = Math.round(el.offsetHeight * (b.c ? (b.ar || .667) : .667)), over = r0.left + w0 + 18 - sr.right;
+          if (peekEl && bks.indexOf(peekEl) < bks.indexOf(el)) { hidePeek(true); want = el; bks.forEach(function (x) { x.classList.remove('is-peek'); }); r0 = el.getBoundingClientRect(); over = r0.left + w0 + 18 - sr.right; }
+          if (over > 0) { auto = true; shelf.scrollBy({ left: over, behavior: 'smooth' }); settle(function () { whenReady(); setTimeout(function () { auto = false; }, 120); }); }
+          else whenReady();
+        } else pt1 = setTimeout(whenReady, 60);
       }
       if (peek) {
-        peek.addEventListener('pointerleave', function (e) { var to = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget.closest('.bk') : null; if (to && to !== peekEl) showPeek(to); else if (!to) hidePeek(); });
-        peek.addEventListener('click', function () { var el = peekEl; if (el) { hidePeek(true); el.click(); } });
+        peek.addEventListener('pointerleave', function (e) { if (e.pointerType !== 'mouse') return; var to = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget.closest('.bk') : null; if (to && to !== peekEl) showPeek(to); else if (!to) hidePeek(); });
+        peek.addEventListener('click', function () { var el = peekEl; if (el) { hidePeek(true); pass = true; el.click(); pass = false; } });
+        shelf.addEventListener('pointerdown', function (e) { touch = e.pointerType !== 'mouse'; }, true);
+        d.addEventListener('pointerdown', function (e) { if (e.pointerType !== 'mouse' && peekEl && !peek.contains(e.target) && !shelf.contains(e.target)) hidePeek(); });
       }
       shelf.addEventListener('pointerover', function (e) { var b = e.target.closest('.bk'); if (!b || e.pointerType !== 'mouse' || down) return; if (canPeek) { if (b !== peekEl) showPeek(b); } else showTip(b); });
-      shelf.addEventListener('pointerleave', function (e) { tip.hidden = true; if (peek && e.relatedTarget && peek.contains(e.relatedTarget)) return; hidePeek(); });
+      shelf.addEventListener('pointerleave', function (e) { tip.hidden = true; if (e.pointerType !== 'mouse') return; if (peek && e.relatedTarget && peek.contains(e.relatedTarget)) return; hidePeek(); });
       shelf.addEventListener('focusin', function (e) { var b = e.target.closest('.bk'); if (b && b.matches(':focus-visible')) { if (canPeek) showPeek(b); else showTip(b); } });
-      shelf.addEventListener('focusout', function () { tip.hidden = true; hidePeek(); });
-      shelf.addEventListener('scroll', function () { tip.hidden = true; hidePeek(true); }, { passive: true });
-      shelf.addEventListener('click', function () { hidePeek(true); }, true);
+      shelf.addEventListener('focusout', function () { tip.hidden = true; if (!touch) hidePeek(); });
+      shelf.addEventListener('scroll', function () { tip.hidden = true; if (!auto) hidePeek(true); }, { passive: true });
+      shelf.addEventListener('click', function (e) { var b = e.target.closest('.bk'); if (peek && touch && !pass && b && b !== peekEl) { e.preventDefault(); e.stopPropagation(); showPeek(b, true); return; } hidePeek(true); }, true);
       $$('[data-shelf]').forEach(function (b) { b.addEventListener('click', function () { shelf.scrollBy({ left: +b.getAttribute('data-shelf') * shelf.clientWidth * .6, behavior: reduce ? 'auto' : 'smooth' }); }); });
       var sx = 0, sl = 0;
       shelf.addEventListener('pointerdown', function (e) { if (e.pointerType !== 'mouse') return; down = true; moved = 0; sx = e.clientX; sl = shelf.scrollLeft; });
