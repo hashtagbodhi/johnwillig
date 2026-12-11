@@ -127,25 +127,31 @@
       /* hover: the book slides off the shelf and turns to show its cover */
       var canPeek = !reduce && window.matchMedia && window.matchMedia('(hover:hover) and (min-width:901px)').matches, peek = null, peekEl = null, pt1, pt2, down = false;
       if (canPeek) { peek = d.createElement('div'); peek.className = 'peek'; peek.hidden = true; peek.setAttribute('aria-hidden', 'true'); peek.innerHTML = '<div class="peek__b"><span class="peek__spine"></span><span class="peek__front"></span></div>'; tip.parentNode.appendChild(peek); shelf.classList.add('has-peek'); }
+      function shiftAfter(el, dx) { var on = false; bks.forEach(function (x) { if (on) x.style.setProperty('--sx', dx + 'px'); else x.style.removeProperty('--sx'); if (x === el) on = true; }); }
       function hidePeek(now) {
-        clearTimeout(pt1); clearTimeout(pt2); if (!peek || !peekEl) return; var el = peekEl; peekEl = null; peek.classList.remove('is-on');
-        var done = function () { el.classList.remove('is-peek'); if (!peekEl) peek.hidden = true; };
-        if (now) done(); else pt2 = setTimeout(done, 300);
+        clearTimeout(pt1); clearTimeout(pt2); if (!peek || !peekEl) return; var el = peekEl; peekEl = null; peek.classList.remove('is-on'); bks.forEach(function (x) { x.style.removeProperty('--sx'); });
+        var done = function () { if (el !== peekEl) el.classList.remove('is-peek'); if (!peekEl) peek.hidden = true; };
+        if (now) done(); else pt2 = setTimeout(done, 380);
       }
       function showPeek(el) {
-        if (el === peekEl) return; hidePeek(true); clearTimeout(pt1);
+        if (el === peekEl) return; clearTimeout(pt1);
         pt1 = setTimeout(function () {
+          var was = parseFloat(el.style.getPropertyValue('--sx')) || 0; hidePeek(true); bks.forEach(function (x) { x.classList.remove('is-peek'); });
           var b = data[+el.getAttribute('data-b')], r = el.getBoundingClientRect(), host = tip.parentNode.getBoundingClientRect(), ar = b.c ? (b.ar || .667) : .667, hh = el.offsetHeight, w = Math.round(hh * ar), t = el.offsetWidth;
-          var cx = r.left + r.width / 2 - host.left, shift = Math.min(0, host.width - 16 - (cx + w / 2)) + Math.max(0, 16 - (cx - w / 2));
-          peek.style.cssText = el.style.cssText + ';--k:' + getComputedStyle(el).getPropertyValue('--k') + ';--pw:' + w + 'px;--ph:' + hh + 'px;--pt:' + t + 'px;--px:' + shift + 'px;left:' + cx + 'px;top:' + (r.bottom - hh - host.top) + 'px';
+          peek.style.cssText = el.style.cssText + ';--k:' + getComputedStyle(el).getPropertyValue('--k') + ';--pw:' + w + 'px;--ph:' + hh + 'px;--pt:' + t + 'px;left:' + (r.left - was - host.left) + 'px;top:' + (r.bottom - hh - host.top) + 'px';
+          peek.style.removeProperty('--sx');
           peek.style.setProperty('--sp', b.c ? b.cs : b.sp); peek.style.setProperty('--ink', b.c ? b.ci : b.ink);
           $('.peek__spine', peek).innerHTML = '<span class="bk__spine" style="--sp:' + b.sp + ';color:' + b.ink + '">' + $('.bk__spine', el).innerHTML + '</span>';
           $('.peek__front', peek).innerHTML = cover(b);
-          peek.hidden = false; peek.getBoundingClientRect(); peekEl = el; el.classList.add('is-peek'); peek.classList.add('is-on');
-        }, 70);
+          peek.hidden = false; peek.getBoundingClientRect(); peekEl = el; el.classList.add('is-peek'); peek.classList.add('is-on'); shiftAfter(el, w - t + 6);
+        }, 60);
       }
-      shelf.addEventListener('pointerover', function (e) { var b = e.target.closest('.bk'); if (!b || e.pointerType !== 'mouse' || down) return; if (canPeek) showPeek(b); else showTip(b); });
-      shelf.addEventListener('pointerleave', function () { tip.hidden = true; hidePeek(); });
+      if (peek) {
+        peek.addEventListener('pointerleave', function (e) { var to = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget.closest('.bk') : null; if (to && to !== peekEl) showPeek(to); else if (!to) hidePeek(); });
+        peek.addEventListener('click', function () { var el = peekEl; if (el) { hidePeek(true); el.click(); } });
+      }
+      shelf.addEventListener('pointerover', function (e) { var b = e.target.closest('.bk'); if (!b || e.pointerType !== 'mouse' || down) return; if (canPeek) { if (b !== peekEl) showPeek(b); } else showTip(b); });
+      shelf.addEventListener('pointerleave', function (e) { tip.hidden = true; if (peek && e.relatedTarget && peek.contains(e.relatedTarget)) return; hidePeek(); });
       shelf.addEventListener('focusin', function (e) { var b = e.target.closest('.bk'); if (b && b.matches(':focus-visible')) { if (canPeek) showPeek(b); else showTip(b); } });
       shelf.addEventListener('focusout', function () { tip.hidden = true; hidePeek(); });
       shelf.addEventListener('scroll', function () { tip.hidden = true; hidePeek(true); }, { passive: true });

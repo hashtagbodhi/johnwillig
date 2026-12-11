@@ -1005,24 +1005,40 @@ body.home main{display:block}
   .who__t{gap:5px}
 }
 
-/* round 14: hover pulls the book off the shelf and turns it to its cover */
-.peek{position:absolute;z-index:7;width:0;height:var(--ph);pointer-events:none;perspective:1500px;perspective-origin:0 40%}
+/* round 14: hover. The shelf opens a gap and the book turns to face out, still standing on the shelf */
+.peek{position:absolute;z-index:7;width:0;height:var(--ph);perspective:1600px;perspective-origin:0 45%}
 .peek[hidden]{display:none}
-.peek__b{position:absolute;left:0;top:0;width:var(--pw);height:var(--ph);transform-style:preserve-3d;transform-origin:0 50%;transform:rotateY(90deg);transition:transform .34s cubic-bezier(.4,0,.6,1)}
-.peek.is-on .peek__b{transform:translate3d(calc(var(--pw)/-2 + var(--px,0px)),-20px,90px) rotateY(-17deg);transition:transform .62s cubic-bezier(.2,.85,.2,1)}
+.peek__b{position:absolute;left:0;top:0;width:var(--pw);height:var(--ph);transform-style:preserve-3d;transform-origin:0 50%;transform:translateX(calc(var(--pt)/2)) rotateY(90deg);transition:transform .36s cubic-bezier(.4,0,.6,1);cursor:pointer}
+.peek.is-on .peek__b{transform:translateX(0) rotateY(0deg);transition:transform .6s cubic-bezier(.2,.85,.2,1)}
 .peek__front{position:absolute;inset:0;transform:translateZ(calc(var(--pt)/2));overflow:hidden;background:var(--sp);color:var(--ink);box-shadow:inset 0 0 0 1px rgba(16,31,92,.2);border-radius:1px 3px 3px 1px}
 .peek__front .cv{--cw:var(--pw)}
 .peek__front .cv img{width:100%;height:100%;object-fit:fill}
-.peek__front::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(5,10,36,.2),rgba(5,10,36,0) 2.2%,rgba(5,10,36,0) 3.8%,rgba(5,10,36,.15) 4.8%,rgba(255,255,255,.18) 5.8%,rgba(255,255,255,0) 8%),linear-gradient(100deg,rgba(255,255,255,0) 6%,rgba(255,255,255,.13) 26%,rgba(255,255,255,0) 50%)}
+.peek__front::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(5,10,36,.2),rgba(5,10,36,0) 2.2%,rgba(5,10,36,0) 3.8%,rgba(5,10,36,.15) 4.8%,rgba(255,255,255,.18) 5.8%,rgba(255,255,255,0) 8%),linear-gradient(100deg,rgba(255,255,255,0) 6%,rgba(255,255,255,.12) 26%,rgba(255,255,255,0) 50%)}
 .peek__spine{position:absolute;top:0;left:0;height:100%;width:var(--pt);transform:translateX(calc(var(--pt)/-2)) rotateY(-90deg);background:var(--sp)}
-.peek__spine::after{content:"";position:absolute;inset:0;background:rgba(5,10,36,.22);opacity:0;transition:opacity .5s}
-.peek.is-on .peek__spine::after{opacity:1}
-.peek::after{content:"";position:absolute;left:calc(var(--pw)/-2 + var(--px,0px) + 8px);width:calc(var(--pw) - 16px);bottom:-6px;height:14px;border-radius:50%;background:rgba(16,31,92,.32);filter:blur(10px);opacity:0;transition:opacity .3s}
-.peek.is-on::after{opacity:1;transition:opacity .5s .2s}
-.shelf.has-peek .bk:hover,.shelf.has-peek .bk:focus-visible{transform:none}
+.shelf.has-peek .bk{transform:translateX(var(--sx,0px));transition:transform .55s cubic-bezier(.2,.85,.2,1),opacity .2s .1s}
+.shelf.has-peek .bk:hover,.shelf.has-peek .bk:focus-visible,.shelf.has-peek .bk:active{transform:translateX(var(--sx,0px))}
 .shelf.has-peek .bk.is-peek{opacity:0;transition:opacity .12s}
-.shelf.has-peek .bk{transition:transform .5s cubic-bezier(.2,.9,.25,1.12),opacity .2s .1s}
+.shelf.has-peek.is-pre .bk{transition:none;transform:translateY(-38px) rotate(-2.5deg)}
+.shelf.has-peek.is-in .bk{transition:transform .7s cubic-bezier(.2,.9,.25,1.1),opacity .35s;transition-delay:calc(var(--i,0)*26ms)}
+.shelf.has-peek .bk.is-out{transform:translateY(-40px) translateZ(60px)}
 
 /* round 15: hero is the line and its subheading only; John's portrait sits above the founding statement */
 .firm__pic{grid-column:1/span 2;width:100%;height:auto;max-width:190px;aspect-ratio:4/5;object-fit:cover;object-position:50% 12%;display:block;margin-bottom:calc(clamp(28px,4vw,56px)*-.45)}
 @media(max-width:900px){.firm__pic{grid-column:1/-1;width:120px}}
+
+/* round 16: line breaks follow meaning. A sentence or phrase stays whole and starts a new line when it cannot share one */
+.nb{display:inline-block;max-width:100%;vertical-align:top}
+.nb .nb{vertical-align:baseline}
+p,li,dd,figcaption,blockquote,.lead,.by span,.door span,.go span,.direct span,.ft span,.opt span{text-wrap:pretty}
+.door b,.go b,.next b,.opt b,.bc b,.wel b,legend,.tl-link{text-wrap:balance}
+.go b,.door b{white-space:nowrap}
+.ph h1:has(.nb),.lib h1:has(.nb){max-width:none}
+.ft p:has(.nb){max-width:none}
+@media(min-width:901px){.lib[data-hero="a"] h1{grid-column:1/span 10}.lib[data-hero="a"] .lib__sub{grid-column:1/span 8;text-wrap:wrap}}
+.by span{text-wrap:balance}
+.ph--pic h1{font-size:clamp(42px,4.5vw,72px)}
+@media(max-width:900px){.dbr{display:none}.lead .nb .nb,p .nb .nb,.lib__sub .nb .nb{display:inline}}
+.ph h1:has(.dbr){max-width:none}
+@media(max-width:900px){.nb,.lead,.lib__sub{text-wrap:balance}}
+@media(max-width:900px){.lib[data-hero="a"] .lib__sub{grid-column:1/-1;grid-row:auto}}
+li>span{text-wrap:balance}
