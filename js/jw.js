@@ -34,20 +34,28 @@
         : '<span class="cv cv--type" style="--sp:' + b.sp + ';--ink:' + b.ink + ';color:' + b.ink + '"><i></i><b class="cv__t" style="font-size:calc(var(--cw)*' + Math.min(.118, 1.5 / Math.max.apply(null, b.t.split(/\s+/).map(function (w) { return w.length; }))).toFixed(3) + ')">' + h(b.t) + '</b><span class="cv__s">' + h(b.s || '') + '</span><span class="cv__a">' + h(b.a) + '</span><span class="cv__m"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M6 22h30M6 34h22M6 46h14" fill="none" stroke="currentColor" stroke-width="5"/><g transform="rotate(35 44 34)"><path d="M38 6h12v32H38z" fill="currentColor"/><path d="M38 41h12l-6 16z" fill="currentColor"/></g></svg></span></span>';
     }
     function lum(c) { c = String(c || '').replace('#', ''); if (c.length === 3) c = c.replace(/./g, '$&$&'); var n = parseInt(c, 16); if (isNaN(n)) return 0; var f = function (v) { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(n >> 16 & 255) + .7152 * f(n >> 8 & 255) + .0722 * f(n & 255); }
+    function light() {
+      var a = ry * Math.PI / 180, s = Math.sin(a), c = Math.cos(a), lx = -.54, lz = .84, w = mock.offsetWidth || 300, t = parseFloat(mock.style.getPropertyValue('--t')) || 40;
+      var sh = function (nx, nz, max) { return (Math.max(0, Math.min(1, 1 - (nx * lx + nz * lz))) * max).toFixed(3); };
+      mock.style.setProperty('--sf', sh(s, c, .36)); mock.style.setProperty('--sb', sh(-s, -c, .5));
+      mock.style.setProperty('--ss', sh(-c, s, .42)); mock.style.setProperty('--sg', sh(c, -s, .34));
+      mock.style.setProperty('--gl', (42 + ry * 1.1).toFixed(1) + '%');
+      mock.style.setProperty('--shw', Math.max(.3, Math.abs(c) + Math.abs(s) * t / w).toFixed(3));
+    }
     function elFor(i) { return $('[data-b="' + i + '"]'); }
     function setT(tx, ty, sc, animate) {
       if (!animate) mock.style.transition = 'none';
       mock.style.setProperty('--tx', tx + 'px'); mock.style.setProperty('--ty', ty + 'px'); mock.style.setProperty('--sc', sc);
-      mock.style.setProperty('--ry', ry + 'deg'); mock.style.setProperty('--rx', rx + 'deg');
+      mock.style.setProperty('--ry', ry + 'deg'); mock.style.setProperty('--rx', rx + 'deg'); light();
       if (!animate) { mock.getBoundingClientRect(); mock.style.transition = ''; }
     }
     function fill(i) {
       var b = data[i], q = encodeURIComponent(b.t + ' ' + b.a.split(/ & | with |,/)[0]);
       bv.setAttribute('data-tone', lum(b.c ? b.cs : b.sp) < .4 ? 'dark' : 'light');
       mock.style.setProperty('--sp', b.c ? b.cs : b.sp); mock.style.setProperty('--ink', b.c ? b.ci : b.ink);
-      mock.style.setProperty('--t', b.th + 'px'); mock.style.setProperty('--ar', b.ar || .667);
+      var ar = b.c ? (b.ar || .667) : .667; mock.style.setProperty('--t', b.th + 'px'); mock.style.setProperty('--ar', ar); mock.style.setProperty('--k', ar > .75 ? Math.min(1.28, Math.sqrt(ar / .667)).toFixed(3) : 1);
       $('.mock__front', mock).innerHTML = cover(b);
-      $('.mock__spine', mock).innerHTML = '<span>' + h(b.t) + '</span>';
+      $('.mock__spine', mock).innerHTML = '<span class="sp__t">' + h(b.t) + '</span><span class="sp__a">' + h(b.a.split(/ & | with | and |,/)[0].trim().split(' ').pop()) + '</span>';
       $('.mock__back', mock).innerHTML = '<span class="bkb"><b>' + h(b.t) + '</b><span>' + h(b.a) + '</span><small>' + h(b.p || '') + '</small></span>';
       $('.bv__cat', bv).textContent = b.cat; $('.bv__t', bv).textContent = b.t; $('.bv__s', bv).textContent = b.s || '';
       $('.bv__by', bv).innerHTML = '<span>by</span>' + h(b.a); $('.bv__about', bv).textContent = b.ab || '';
@@ -96,7 +104,7 @@
     /* turn the open book by dragging sideways */
     var stage = $('.bv__stage', bv), turning = false, px = 0, py = 0;
     stage.addEventListener('pointerdown', function (e) { turning = true; px = e.clientX; py = e.clientY; mock.classList.add('is-turning'); });
-    window.addEventListener('pointermove', function (e) { if (!turning) return; ry += (e.clientX - px) * .6; if (e.pointerType === 'mouse') rx = Math.max(-22, Math.min(22, rx - (e.clientY - py) * .25)); px = e.clientX; py = e.clientY; mock.style.setProperty('--ry', ry + 'deg'); mock.style.setProperty('--rx', rx + 'deg'); });
+    window.addEventListener('pointermove', function (e) { if (!turning) return; ry += (e.clientX - px) * .6; if (e.pointerType === 'mouse') rx = Math.max(-22, Math.min(22, rx - (e.clientY - py) * .25)); px = e.clientX; py = e.clientY; mock.style.setProperty('--ry', ry + 'deg'); mock.style.setProperty('--rx', rx + 'deg'); light(); });
     ['pointerup', 'pointercancel'].forEach(function (t) { window.addEventListener(t, function () { turning = false; mock.classList.remove('is-turning'); }); });
 
     /* shelf */

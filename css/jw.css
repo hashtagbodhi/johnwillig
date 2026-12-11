@@ -919,7 +919,71 @@ body.home main{display:block}
 .cv__s{display:block;flex:1;padding-top:6%;font:400 calc(var(--cw)*.052)/1.35 var(--serif);opacity:.85}
 .cv__m{display:block;width:calc(var(--cw)*.09);height:calc(var(--cw)*.09);margin-top:8%;opacity:.9}
 .cv__m svg{width:100%;height:100%;display:block}
-.bc .cv__s,.bc .cv__m,.tip .cv__s{display:none}
+.tip .cv__s{display:none}
 @media(prefers-reduced-motion:reduce){.bk,.shelf.is-in .bk,.tip{transition:none}.shelf.is-pre .bk{opacity:1;transform:none}}
 .bv__stage{gap:64px}
 @media(max-width:900px){.bv__float::after{bottom:-22px;height:14px}}
+
+/* round 11: 3D book view. True cover shapes, no seams, light that follows the turn */
+@property --sf{syntax:"<number>";inherits:true;initial-value:0}
+@property --sb{syntax:"<number>";inherits:true;initial-value:.4}
+@property --ss{syntax:"<number>";inherits:true;initial-value:.2}
+@property --sg{syntax:"<number>";inherits:true;initial-value:.2}
+@property --gl{syntax:"<percentage>";inherits:true;initial-value:16%}
+@property --shw{syntax:"<number>";inherits:true;initial-value:1}
+.mock{width:calc(var(--w)*var(--k,1));height:calc(var(--w)*var(--k,1)/var(--ar,.667));--cw:calc(var(--w)*var(--k,1));transition:transform .9s cubic-bezier(.2,.8,.2,1),--sf .9s,--sb .9s,--ss .9s,--sg .9s,--gl .9s,--shw .9s}
+.mock.is-turning{transition:none}
+.mock .cv img{object-fit:fill}
+.bkb{font-size:calc(var(--cw)*.05)}.bkb b{font-size:calc(var(--cw)*.08)}
+/* the page block stops short of both covers, so no edge shows through them */
+.mock__pages{left:calc(100% - var(--t) + 3px);width:calc(var(--t) - 6px)}
+.mock>.mock__top{top:3px;height:calc(var(--t) - 6px)}
+.mock>.mock__bot{bottom:3px;height:calc(var(--t) - 6px)}
+.mock__pages::after,.mock__top::after,.mock__bot::after{content:"";position:absolute;inset:0;background:rgba(5,10,36,var(--sg));pointer-events:none}
+.mock__top::after{background:rgba(5,10,36,.04)}.mock__bot::after{background:rgba(5,10,36,.4)}
+/* covers: shade by angle, one soft band of light that travels as the book turns */
+.mock__front::before,.mock__back::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(100deg,rgba(255,255,255,0) calc(var(--gl) - 26%),rgba(255,255,255,.14) var(--gl),rgba(255,255,255,0) calc(var(--gl) + 26%)),linear-gradient(rgba(5,10,36,var(--sf)),rgba(5,10,36,var(--sf)))}
+.mock__back::before{background:linear-gradient(rgba(5,10,36,var(--sb)),rgba(5,10,36,var(--sb)))}
+/* hinge: a pressed groove beside the spine instead of a drawn line */
+.mock__front::after{z-index:3;left:0;width:8%;background:linear-gradient(90deg,rgba(5,10,36,.2),rgba(5,10,36,0) 26%,rgba(5,10,36,0) 46%,rgba(5,10,36,.17) 60%,rgba(255,255,255,.2) 74%,rgba(255,255,255,0));box-shadow:none}
+.mock__back::after{content:"";position:absolute;top:0;bottom:0;right:0;width:8%;z-index:3;pointer-events:none;background:linear-gradient(270deg,rgba(5,10,36,.2),rgba(5,10,36,0) 26%,rgba(5,10,36,0) 46%,rgba(5,10,36,.17) 60%,rgba(255,255,255,.14) 74%,rgba(255,255,255,0))}
+/* spine: rounded by shading, title and author set like a real spine */
+.mock__spine{display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(var(--cw)*.07) 0}
+.mock__spine::after{background:linear-gradient(90deg,rgba(5,10,36,.3),rgba(255,255,255,.1) 28%,rgba(255,255,255,.16) 50%,rgba(5,10,36,.06) 74%,rgba(5,10,36,.3)),linear-gradient(rgba(5,10,36,var(--ss)),rgba(5,10,36,var(--ss)))}
+.mock__spine span{max-height:none;font-size:clamp(11px,calc(var(--t)*.4),17px)}
+.mock__spine .sp__t{max-height:64%;text-overflow:ellipsis}
+.mock__spine .sp__a{max-height:28%;font:600 clamp(8px,calc(var(--t)*.24),10.5px)/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;opacity:.86}
+.bv__float::after{transform:scaleX(var(--shw));transition:opacity .7s .55s,transform .9s cubic-bezier(.2,.8,.2,1)}
+
+/* round 12 */
+/* book cards: the same cover as the 3D view, whole and never cropped */
+.bc__c{background:none;outline:0;overflow:visible}
+.bc:hover .bc__c{outline:0}
+.bc__c .cv:not(.cv--type){background:none;display:flex;align-items:flex-end;justify-content:flex-start}
+.bc__c .cv img{width:auto;height:auto;max-width:100%;max-height:100%;object-fit:fill;outline:1px solid var(--line);outline-offset:-1px;transition:outline-color .2s}
+.bc__c .cv--type{outline:1px solid var(--line);outline-offset:-1px}
+@media(hover:hover){.bc:hover .bc__c .cv img,.bc:hover .bc__c .cv--type{outline:2px solid var(--blue);outline-offset:-2px}}
+.tq__bk .cv__s,.tq__bk .cv__m{display:none}
+/* subject filter stays in reach while the list scrolls */
+.chips{position:sticky;top:73px;z-index:40;background:#fff}
+@media(max-width:900px){.chips{top:63px}}
+/* the plus beside a figure reads at a glance */
+.stats sup,.figs b sup{font-size:.66em;font-weight:400;top:.06em;margin-left:.04em}
+/* phone: one service block reads heading, fee line, text, then the action */
+@media(max-width:900px){
+  .sv{row-gap:0}
+  .sv__h{display:contents}
+  .sv__h>*,.sv__t,.sv .pull{grid-column:1/-1}
+  .sv__h small{order:0;margin-bottom:12px}
+  .sv__h .h3{order:1;font-size:clamp(31px,8.6vw,38px);line-height:1.04;letter-spacing:-.02em;margin-bottom:26px}
+  .fee{order:2;background:none;padding:14px 0;margin:0 0 24px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);grid-template-columns:auto 1fr;align-items:baseline;gap:4px 16px}
+  .fee dt{color:var(--grey-2)}
+  .fee dd{font-size:21px;text-align:right;white-space:nowrap}
+  .fee .fee__n{grid-column:1/-1;text-align:left;font-size:13px;white-space:normal}
+  .sv__t{order:3}
+  .sv .pull{order:4;margin-top:28px}
+  .sv__h .btn{order:5;margin-top:28px;width:100%;justify-content:space-between;min-height:56px}
+}
+.bc .cv__t{line-height:1.08}
+.bc .cv__s{font:400 calc(var(--cw)*.052)/1.35 var(--serif)}
+.bc .cv__a{font:600 calc(var(--cw)*.044)/1.35 var(--sans)}
