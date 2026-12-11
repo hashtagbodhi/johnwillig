@@ -1112,3 +1112,15 @@ li>span{text-wrap:balance}
 .firm__b .lst{border-top-color:rgba(16,31,92,.18)}
 @media(max-width:900px){.firm__b{margin:0}}
 .time h3{line-height:1.2;text-wrap:balance}
+
+/* round 20: phone. Nothing can push the page sideways; the open book turns under the finger without fighting the scroll */
+html{overflow-x:clip}
+.lib__shelf{overflow-x:clip}
+.peek__tap{display:none}
+.bv__float{touch-action:none}
+.mock{will-change:transform}
+.bv__stage.is-turning .bv__float::after{transition:none}
+@media(max-width:900px){
+  .lib__intro{padding-top:44px}
+  .bv__stage{padding:40px 0 60px}
+}

@@ -103,9 +103,15 @@
     });
     /* turn the open book by dragging sideways */
     var stage = $('.bv__stage', bv), turning = false, px = 0, py = 0;
-    stage.addEventListener('pointerdown', function (e) { turning = true; px = e.clientX; py = e.clientY; mock.classList.add('is-turning'); });
-    window.addEventListener('pointermove', function (e) { if (!turning) return; ry += (e.clientX - px) * .6; if (e.pointerType === 'mouse') rx = Math.max(-22, Math.min(22, rx - (e.clientY - py) * .25)); px = e.clientX; py = e.clientY; mock.style.setProperty('--ry', ry + 'deg'); mock.style.setProperty('--rx', rx + 'deg'); light(); });
-    ['pointerup', 'pointercancel'].forEach(function (t) { window.addEventListener(t, function () { turning = false; mock.classList.remove('is-turning'); }); });
+    var floatEl = $('.bv__float', bv), pend = 0, pendY = 0, raf = 0, vel = 0, lastT = 0, glide = 0;
+    function paint() { raf = 0; if (pend || pendY) { ry += pend; rx = Math.max(-22, Math.min(22, rx - pendY)); pend = 0; pendY = 0; mock.style.setProperty('--ry', ry + 'deg'); mock.style.setProperty('--rx', rx + 'deg'); light(); } }
+    function coast() { glide = 0; if (turning || Math.abs(vel) < .02) { stage.classList.remove('is-turning'); mock.classList.remove('is-turning'); return; } pend += vel * 16; vel *= .93; paint(); glide = requestAnimationFrame(coast); }
+    stage.addEventListener('pointerdown', function (e) { turning = true; px = e.clientX; py = e.clientY; vel = 0; lastT = e.timeStamp; cancelAnimationFrame(glide); mock.classList.add('is-turning'); stage.classList.add('is-turning'); if (stage.setPointerCapture && e.pointerType !== 'mouse') { try { stage.setPointerCapture(e.pointerId); } catch (x) {} } });
+    window.addEventListener('pointermove', function (e) {
+      if (!turning) return; var dx = (e.clientX - px) * .6, dt = Math.max(1, e.timeStamp - lastT); pend += dx; vel = vel * .6 + (dx / dt) * .4; lastT = e.timeStamp;
+      if (e.pointerType === 'mouse') pendY += (e.clientY - py) * .25; px = e.clientX; py = e.clientY; if (!raf) raf = requestAnimationFrame(paint);
+    }, { passive: true });
+    ['pointerup', 'pointercancel'].forEach(function (t) { window.addEventListener(t, function (e) { if (!turning) return; turning = false; if (reduce || e.timeStamp - lastT > 80) vel = 0; glide = requestAnimationFrame(coast); }); });
 
     /* shelf */
     var shelf = $('#shelf'), tip = $('#tip');
@@ -135,7 +141,7 @@
       }
       /* hover: the book slides off the shelf and turns to show its cover */
       var canPeek = !reduce, peek = null, peekEl = null, pt1, pt2, down = false, touch = false, pass = false, auto = false, want = null, grps = $$('.grp', shelf);
-      if (canPeek) { peek = d.createElement('div'); peek.className = 'peek'; peek.hidden = true; peek.setAttribute('aria-hidden', 'true'); peek.innerHTML = '<div class="peek__b"><span class="peek__spine"></span><span class="peek__front"></span><span class="peek__tap">Tap to open</span></div>'; tip.parentNode.appendChild(peek); shelf.classList.add('has-peek'); }
+      if (canPeek) { peek = d.createElement('div'); peek.className = 'peek'; peek.hidden = true; peek.setAttribute('aria-hidden', 'true'); peek.innerHTML = '<div class="peek__b"><span class="peek__spine"></span><span class="peek__front"></span></div>'; tip.parentNode.appendChild(peek); shelf.classList.add('has-peek'); }
       function unshift() { bks.forEach(function (x) { x.style.removeProperty('--sx'); }); grps.forEach(function (G) { G.style.removeProperty('--gx'); G.style.removeProperty('--ext'); }); }
       function shiftAfter(el, dx) {
         var g = el.closest('.grp'), on = false, gon = false;
