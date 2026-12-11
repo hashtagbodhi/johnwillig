@@ -59,7 +59,7 @@
       $('.mock__back', mock).innerHTML = '<span class="bkb"><b>' + h(b.t) + '</b><span>' + h(b.a) + '</span><small>' + h(b.p || '') + '</small></span>';
       $('.bv__cat', bv).textContent = b.cat; $('.bv__t', bv).textContent = b.t; $('.bv__s', bv).textContent = b.s || '';
       $('.bv__by', bv).innerHTML = '<span>by</span>' + h(b.a); $('.bv__about', bv).textContent = b.ab || '';
-      $('.bv__p', bv).textContent = b.p || ''; $('.bv__prow', bv).hidden = !b.p; $('.bv__r', bv).textContent = b.r;
+      $('.bv__p', bv).textContent = b.p || ''; $('.bv__prow', bv).hidden = !b.p; var yr = $('.bv__yrow', bv); if (yr) { yr.hidden = !b.y || !!b.f; $('.bv__y', bv).textContent = b.y || ''; $('.bv__grow', bv).hidden = !b.pg; $('.bv__g', bv).textContent = b.pg ? b.pg + ' pages' : ''; } $('.bv__r', bv).textContent = b.r;
       $('.bv__buy', bv).hidden = !!b.f; $('.bv__soon', bv).hidden = !b.f;
       $('.bv__shop', bv).href = 'https://bookshop.org/search?keywords=' + q; $('.bv__amz', bv).href = 'https://www.amazon.com/s?k=' + q + '&i=stripbooks';
       $('.bv__n', bv).textContent = (order.indexOf(i) + 1) + ' / ' + order.length;
@@ -124,15 +124,36 @@
         var x = Math.min(Math.max(r.left + r.width / 2 - host.left, tip.offsetWidth / 2 + 10), host.width - tip.offsetWidth / 2 - 10);
         tip.style.left = x + 'px'; tip.style.top = (el.offsetTop + el.offsetParent.getBoundingClientRect().top - host.top - 34) + 'px'; tip.getBoundingClientRect(); tip.classList.remove('is-new');
       }
-      shelf.addEventListener('pointerover', function (e) { var b = e.target.closest('.bk'); if (b && e.pointerType === 'mouse') showTip(b); });
-      shelf.addEventListener('pointerleave', function () { tip.hidden = true; });
-      shelf.addEventListener('focusin', function (e) { var b = e.target.closest('.bk'); if (b && b.matches(':focus-visible')) showTip(b); });
-      shelf.addEventListener('focusout', function () { tip.hidden = true; });
-      shelf.addEventListener('scroll', function () { tip.hidden = true; }, { passive: true });
+      /* hover: the book slides off the shelf and turns to show its cover */
+      var canPeek = !reduce && window.matchMedia && window.matchMedia('(hover:hover) and (min-width:901px)').matches, peek = null, peekEl = null, pt1, pt2, down = false;
+      if (canPeek) { peek = d.createElement('div'); peek.className = 'peek'; peek.hidden = true; peek.setAttribute('aria-hidden', 'true'); peek.innerHTML = '<div class="peek__b"><span class="peek__spine"></span><span class="peek__front"></span></div>'; tip.parentNode.appendChild(peek); shelf.classList.add('has-peek'); }
+      function hidePeek(now) {
+        clearTimeout(pt1); clearTimeout(pt2); if (!peek || !peekEl) return; var el = peekEl; peekEl = null; peek.classList.remove('is-on');
+        var done = function () { el.classList.remove('is-peek'); if (!peekEl) peek.hidden = true; };
+        if (now) done(); else pt2 = setTimeout(done, 300);
+      }
+      function showPeek(el) {
+        if (el === peekEl) return; hidePeek(true); clearTimeout(pt1);
+        pt1 = setTimeout(function () {
+          var b = data[+el.getAttribute('data-b')], r = el.getBoundingClientRect(), host = tip.parentNode.getBoundingClientRect(), ar = b.c ? (b.ar || .667) : .667, hh = el.offsetHeight, w = Math.round(hh * ar), t = el.offsetWidth;
+          var cx = r.left + r.width / 2 - host.left, shift = Math.min(0, host.width - 16 - (cx + w / 2)) + Math.max(0, 16 - (cx - w / 2));
+          peek.style.cssText = el.style.cssText + ';--k:' + getComputedStyle(el).getPropertyValue('--k') + ';--pw:' + w + 'px;--ph:' + hh + 'px;--pt:' + t + 'px;--px:' + shift + 'px;left:' + cx + 'px;top:' + (r.bottom - hh - host.top) + 'px';
+          peek.style.setProperty('--sp', b.c ? b.cs : b.sp); peek.style.setProperty('--ink', b.c ? b.ci : b.ink);
+          $('.peek__spine', peek).innerHTML = '<span class="bk__spine" style="--sp:' + b.sp + ';color:' + b.ink + '">' + $('.bk__spine', el).innerHTML + '</span>';
+          $('.peek__front', peek).innerHTML = cover(b);
+          peek.hidden = false; peek.getBoundingClientRect(); peekEl = el; el.classList.add('is-peek'); peek.classList.add('is-on');
+        }, 70);
+      }
+      shelf.addEventListener('pointerover', function (e) { var b = e.target.closest('.bk'); if (!b || e.pointerType !== 'mouse' || down) return; if (canPeek) showPeek(b); else showTip(b); });
+      shelf.addEventListener('pointerleave', function () { tip.hidden = true; hidePeek(); });
+      shelf.addEventListener('focusin', function (e) { var b = e.target.closest('.bk'); if (b && b.matches(':focus-visible')) { if (canPeek) showPeek(b); else showTip(b); } });
+      shelf.addEventListener('focusout', function () { tip.hidden = true; hidePeek(); });
+      shelf.addEventListener('scroll', function () { tip.hidden = true; hidePeek(true); }, { passive: true });
+      shelf.addEventListener('click', function () { hidePeek(true); }, true);
       $$('[data-shelf]').forEach(function (b) { b.addEventListener('click', function () { shelf.scrollBy({ left: +b.getAttribute('data-shelf') * shelf.clientWidth * .6, behavior: reduce ? 'auto' : 'smooth' }); }); });
-      var down = false, sx = 0, sl = 0;
+      var sx = 0, sl = 0;
       shelf.addEventListener('pointerdown', function (e) { if (e.pointerType !== 'mouse') return; down = true; moved = 0; sx = e.clientX; sl = shelf.scrollLeft; });
-      window.addEventListener('pointermove', function (e) { if (!down) return; moved = Math.abs(e.clientX - sx); if (moved > 6) { shelf.classList.add('is-drag'); tip.hidden = true; shelf.scrollLeft = sl - (e.clientX - sx); } });
+      window.addEventListener('pointermove', function (e) { if (!down) return; moved = Math.abs(e.clientX - sx); if (moved > 6) { shelf.classList.add('is-drag'); tip.hidden = true; hidePeek(true); shelf.scrollLeft = sl - (e.clientX - sx); } });
       window.addEventListener('pointerup', function () { down = false; shelf.classList.remove('is-drag'); setTimeout(function () { moved = 0; }, 0); });
     }
     function shut(s, v) { s.classList.toggle('is-shut', v); var b = $('.bsec__t', s); if (b) b.setAttribute('aria-expanded', !v); }
