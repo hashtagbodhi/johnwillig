@@ -1084,4 +1084,31 @@ li>span{text-wrap:balance}
 }
 .nav a small{display:none}
 @media(max-width:900px){.bv__bar .bv__nav [data-step],.bv__bar .bv__n{display:none}.bv__bar .bv__nav{flex:0 0 auto}.bv__back span{display:inline}}
-@media(max-width:900px){.firm__h .nb{text-wrap:pretty}}
+
+/* round 19: phone pass. Cards with even spacing, services as a block, footer links in two columns */
+.door span span{margin-top:0;max-width:none}
+.firm__b{background:var(--pale);padding:clamp(24px,2.6vw,40px);gap:clamp(16px,1.6vw,24px)}
+.firm__bh{font:400 clamp(24px,2.1vw,30px)/1.15 var(--serif);letter-spacing:-.01em;color:var(--ink);max-width:16ch;text-wrap:balance}
+.firm__b .lst a{border-bottom-color:rgba(16,31,92,.18)}
+.firm__b .lst li:last-child a{border-bottom:0;padding-bottom:4px}
+.ft__eml{display:none}
+@media(max-width:900px){
+  .go b,.door b{white-space:normal}
+  .doors{padding:56px 0 64px}.doors__head{margin-bottom:24px}
+  .doors__g{gap:12px}
+  .door{min-height:0;padding:24px 24px 26px}
+  .door small{line-height:1}
+  .door b{font-size:30px;line-height:1.08;margin-top:14px}
+  .door>span{margin-top:12px;font-size:15.5px;line-height:1.5;max-width:none}
+  .door em{margin-top:0;padding-top:22px}
+  .firm__b{padding:24px 20px 20px;margin:0 -6px}
+  .firm__b .lst a{grid-template-columns:30px 1fr 16px;padding:15px 0}
+  .ft__top{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px 20px}
+  .ft__top>:first-child{grid-column:1/-1}
+  .ft__em{display:none}.ft__eml{display:inline}
+  .ft ul{font-size:15px}
+}
+.firm__b{background:#fff;border:1px solid var(--ink)}
+.firm__b .lst{border-top-color:rgba(16,31,92,.18)}
+@media(max-width:900px){.firm__b{margin:0}}
+.time h3{line-height:1.2;text-wrap:balance}
