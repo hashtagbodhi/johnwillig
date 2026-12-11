@@ -869,3 +869,57 @@ body.home main{display:block}
 .ft .wm svg path.ln{fill:none;stroke:#fff}
 @media(max-width:900px){.direct{padding-inline:var(--gut)}}
 .ft .wm svg g path:first-child{fill:#7FA0FF}
+
+/* ================= round 10: the shelf. Book detailing, lift on hover, staggered arrival, stage that never matches the cover ================= */
+/* spines: foil rules at head and foot, a lit and a shaded edge */
+.bk{transform-origin:50% 100%;transition:transform .5s cubic-bezier(.2,.9,.25,1.12),opacity .3s}
+.bk__spine{box-shadow:inset 0 0 0 1px rgba(16,31,92,.16),inset 3px 0 0 rgba(255,255,255,.1),inset -3px 0 0 rgba(16,31,92,.1);transition:none}
+.bk__spine::before,.bk__spine::after{content:"";position:absolute;left:16%;right:16%;height:1px;background:currentColor;opacity:.5}
+.bk__spine::before{top:calc(7px*var(--k));box-shadow:0 3px 0 currentColor}
+.bk__spine::after{bottom:calc(7px*var(--k));box-shadow:0 -3px 0 currentColor}
+.bk__top{background:repeating-linear-gradient(90deg,#F4F5F8 0 2px,#DFE3EC 2px 3px)}
+/* hover: the book is pulled up and towards you, not underlined */
+.bk:hover .bk__spine,.bk:focus-visible .bk__spine{box-shadow:inset 0 0 0 1px rgba(16,31,92,.16),inset 3px 0 0 rgba(255,255,255,.1),inset -3px 0 0 rgba(16,31,92,.1)}
+@media(hover:hover) and (min-width:901px){
+  .bk:hover,.bk:focus-visible{transform:translateY(-18px) translateZ(34px);z-index:3}
+  .bk:active{transform:translateY(-24px) translateZ(44px);transition-duration:.15s}
+}
+.bk:focus-visible .bk__spine{outline:2px solid var(--blue);outline-offset:2px}
+.shelf.is-drag .bk{transform:none}
+/* the book you opened leaves a gap on the shelf, and slides back when you return */
+.bk.is-out{transform:translateY(-40px) translateZ(60px);opacity:0;pointer-events:none}
+/* arrival: books are set down one after another */
+.shelf.is-pre .bk{opacity:0;transform:translateY(-38px) rotate(-2.5deg);transition:none}
+.shelf.is-in .bk{transition:transform .7s cubic-bezier(.2,.9,.25,1.1),opacity .35s;transition-delay:calc(var(--i,0)*26ms)}
+.tip{transition:opacity .18s,transform .25s cubic-bezier(.2,.8,.2,1);opacity:1}
+.tip.is-new{opacity:0;transform:translate(-50%,calc(-100% + 8px))}
+
+/* book view: the stage takes the opposite tone to the cover */
+.bv{--stage:var(--ink);--stage-ink:#fff;--shade:rgba(5,10,36,.55)}
+.bv[data-tone="dark"]{--stage:var(--pale);--stage-ink:var(--ink);--shade:rgba(16,31,92,.3)}
+.bv__stage{background:var(--stage);transition:background-color .5s}
+.bv__hint{color:var(--stage-ink);opacity:.6}
+@media(min-width:901px){.bv__back{color:var(--stage-ink);transition:color .5s}}
+/* contact shadow under the book */
+.bv__float::after{content:"";position:absolute;left:6%;right:6%;bottom:-30px;height:20px;border-radius:50%;background:var(--shade);filter:blur(14px);opacity:0;transition:opacity .3s;pointer-events:none}
+.bv.is-on .bv__float::after{opacity:1;transition:opacity .7s .55s}
+/* the book itself: edges, hinge, page block */
+.mock__front,.mock__back{box-shadow:inset 0 0 0 1px rgba(16,31,92,.2);border-radius:1px 3px 3px 1px}
+.mock__back{border-radius:3px 1px 1px 3px}
+.mock__front::after{content:"";position:absolute;top:0;bottom:0;left:4.5%;width:1px;background:rgba(16,31,92,.28);box-shadow:1px 0 0 rgba(255,255,255,.22),-4px 0 0 rgba(16,31,92,.05);pointer-events:none}
+.mock__spine{box-shadow:inset 0 0 0 1px rgba(16,31,92,.2)}
+.mock__spine span{font-size:16px;color:var(--ink);position:relative;z-index:1}
+.mock__pages{background:repeating-linear-gradient(90deg,#F6F7FA 0 2px,#DCE0EA 2px 3px)}
+.mock>.mock__top,.mock>.mock__bot{background:repeating-linear-gradient(0deg,#F6F7FA 0 2px,#DCE0EA 2px 3px)}
+/* typeset covers: framed, with subtitle and a publisher's mark */
+.cv--type{padding:12% 11% 10% 13%;box-shadow:none}
+.cv--type::before{content:"";position:absolute;inset:4.5% 4.5% 4.5% 8%;border:1px solid currentColor;opacity:.38;pointer-events:none}
+.cv--type i{width:calc(var(--cw)*.2);height:3px}
+.cv__t{flex:none;padding-top:10%;font-weight:400;font-size:calc(var(--cw)*.118)}
+.cv__s{display:block;flex:1;padding-top:6%;font:400 calc(var(--cw)*.052)/1.35 var(--serif);opacity:.85}
+.cv__m{display:block;width:calc(var(--cw)*.09);height:calc(var(--cw)*.09);margin-top:8%;opacity:.9}
+.cv__m svg{width:100%;height:100%;display:block}
+.bc .cv__s,.bc .cv__m,.tip .cv__s{display:none}
+@media(prefers-reduced-motion:reduce){.bk,.shelf.is-in .bk,.tip{transition:none}.shelf.is-pre .bk{opacity:1;transform:none}}
+.bv__stage{gap:64px}
+@media(max-width:900px){.bv__float::after{bottom:-22px;height:14px}}

@@ -31,8 +31,9 @@
     var mock = $('.mock', bv), info = $('.bv__info', bv), cur = -1, order = data.map(function (_, i) { return i; }), ry = -24, rx = 4, last = null, lastEl = null;
     function cover(b) {
       return b.c ? '<span class="cv"><img src="' + root + 'assets/books/' + b.id + '.jpg" alt="" draggable="false"></span>'
-        : '<span class="cv cv--type" style="--sp:' + b.sp + ';--ink:' + b.ink + '"><i></i><b class="cv__t">' + h(b.t) + '</b><span class="cv__a">' + h(b.a) + '</span></span>';
+        : '<span class="cv cv--type" style="--sp:' + b.sp + ';--ink:' + b.ink + ';color:' + b.ink + '"><i></i><b class="cv__t" style="font-size:calc(var(--cw)*' + Math.min(.118, 1.5 / Math.max.apply(null, b.t.split(/\s+/).map(function (w) { return w.length; }))).toFixed(3) + ')">' + h(b.t) + '</b><span class="cv__s">' + h(b.s || '') + '</span><span class="cv__a">' + h(b.a) + '</span><span class="cv__m"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M6 22h30M6 34h22M6 46h14" fill="none" stroke="currentColor" stroke-width="5"/><g transform="rotate(35 44 34)"><path d="M38 6h12v32H38z" fill="currentColor"/><path d="M38 41h12l-6 16z" fill="currentColor"/></g></svg></span></span>';
     }
+    function lum(c) { c = String(c || '').replace('#', ''); if (c.length === 3) c = c.replace(/./g, '$&$&'); var n = parseInt(c, 16); if (isNaN(n)) return 0; var f = function (v) { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(n >> 16 & 255) + .7152 * f(n >> 8 & 255) + .0722 * f(n & 255); }
     function elFor(i) { return $('[data-b="' + i + '"]'); }
     function setT(tx, ty, sc, animate) {
       if (!animate) mock.style.transition = 'none';
@@ -42,6 +43,7 @@
     }
     function fill(i) {
       var b = data[i], q = encodeURIComponent(b.t + ' ' + b.a.split(/ & | with |,/)[0]);
+      bv.setAttribute('data-tone', lum(b.c ? b.cs : b.sp) < .4 ? 'dark' : 'light');
       mock.style.setProperty('--sp', b.c ? b.cs : b.sp); mock.style.setProperty('--ink', b.c ? b.ci : b.ink);
       mock.style.setProperty('--t', b.th + 'px'); mock.style.setProperty('--ar', b.ar || .667);
       $('.mock__front', mock).innerHTML = cover(b);
@@ -102,14 +104,17 @@
     if (shelf) {
       /* each spine is laid out at build time; this pass only shrinks a title that still does not fit */
       function fit() { $$('.bk__t', shelf).forEach(function (t) { t.style.fontSize = ''; var n = 0, fs = parseFloat(getComputedStyle(t).fontSize); while ((t.scrollHeight > t.clientHeight + 1 || t.scrollWidth > t.clientWidth + 1) && fs > 10 && n++ < 24) { fs -= .5; t.style.fontSize = fs + 'px'; } }); }
-      if (d.fonts && d.fonts.ready) d.fonts.ready.then(fit); else fit();
+      var bks = $$('.bk', shelf);
+      function arrive() { fit(); if (reduce) return; bks.forEach(function (b, i) { b.style.setProperty('--i', Math.min(i, 30)); }); shelf.getBoundingClientRect(); shelf.classList.add('is-in'); shelf.classList.remove('is-pre'); setTimeout(function () { shelf.classList.remove('is-in'); }, 1700); }
+      if (!reduce) shelf.classList.add('is-pre');
+      if (d.fonts && d.fonts.ready) { var went = false, go = function () { if (!went) { went = true; arrive(); } }; d.fonts.ready.then(go); setTimeout(go, 1200); } else arrive();
       var fw = window.innerWidth, ft; window.addEventListener('resize', function () { if (window.innerWidth === fw) return; fw = window.innerWidth; clearTimeout(ft); ft = setTimeout(fit, 200); });
       shelf.scrollLeft = 0;
       function showTip(el) {
         var b = data[+el.getAttribute('data-b')], r = el.getBoundingClientRect(), host = tip.parentNode.getBoundingClientRect();
-        tip.innerHTML = '<span class="tip__c" style="--sp:' + b.sp + '">' + (b.c ? '<img src="' + root + 'assets/books/' + b.id + '.jpg" alt="">' : '') + '</span><span><b>' + h(b.t) + '</b><span>' + h(b.a) + '</span></span>'; tip.hidden = false;
+        tip.innerHTML = '<span class="tip__c" style="--sp:' + b.sp + '">' + (b.c ? '<img src="' + root + 'assets/books/' + b.id + '.jpg" alt="">' : '') + '</span><span><b>' + h(b.t) + '</b><span>' + h(b.a) + '</span></span>'; tip.hidden = false; tip.classList.add('is-new');
         var x = Math.min(Math.max(r.left + r.width / 2 - host.left, tip.offsetWidth / 2 + 10), host.width - tip.offsetWidth / 2 - 10);
-        tip.style.left = x + 'px'; tip.style.top = (r.top - host.top - 12) + 'px';
+        tip.style.left = x + 'px'; tip.style.top = (el.offsetTop + el.offsetParent.getBoundingClientRect().top - host.top - 34) + 'px'; tip.getBoundingClientRect(); tip.classList.remove('is-new');
       }
       shelf.addEventListener('pointerover', function (e) { var b = e.target.closest('.bk'); if (b && e.pointerType === 'mouse') showTip(b); });
       shelf.addEventListener('pointerleave', function () { tip.hidden = true; });
